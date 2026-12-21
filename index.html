@@ -209,6 +209,13 @@ input:focus,select:focus{border-color:var(--accent-cyan)}
 
 .toast{position:fixed;top:calc(var(--safe-top) + 10px);left:50%;transform:translateX(-50%) translateY(-140px);padding:10px 18px;border-radius:999px;background:var(--glass-bg-strong);backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);border:1px solid var(--glass-border);box-shadow:var(--glass-highlight),0 14px 32px rgba(0,0,0,.35);color:var(--text-primary);font-size:13px;font-weight:700;z-index:120;transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .2s;opacity:0;pointer-events:none;white-space:nowrap}
 .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+.glass,.sheet{backdrop-filter:blur(var(--ui-blur,26px)) saturate(var(--ui-sat,185%));-webkit-backdrop-filter:blur(var(--ui-blur,26px)) saturate(var(--ui-sat,185%));border-radius:var(--radius-xl)}
+.sheet{border-radius:calc(var(--radius-xl) + 4px)}
+.wallet-card{border-radius:calc(var(--radius-xl) - 4px)}
+.stat-pill,.receipt-card,.receipt-summary,.btn-glass,input,select{border-radius:var(--radius-md)}
+.btn-primary,.fab-add{background:linear-gradient(135deg,var(--accent-emerald),var(--accent-cyan))}
+.budget-fill{background:linear-gradient(90deg,var(--accent-emerald),var(--accent-cyan))}
 </style>
 </head>
 <body>
@@ -1292,6 +1299,73 @@ window.addEventListener("resize", () => requestAnimationFrame(syncDockIndicator)
   renderAll();
   checkPaydayNotifications(false);
 })();
+</script>
+<script>
+const UIK="cuadrasaldo_ui",UD={lang:"es",glass:50,blur:26,radius:26,colors:{dark:{},light:{}}};
+let ui=(()=>{try{return {...UD,...JSON.parse(localStorage.getItem(UIK))}}catch{return {...UD}}})();
+const saveUI=()=>localStorage.setItem(UIK,JSON.stringify(ui));
+const GB={dark:{"--glass-bg":[22,28,44,.46],"--glass-bg-strong":[20,26,42,.74],"--glass-border":[255,255,255,.2]},light:{"--glass-bg":[255,255,255,.58],"--glass-bg-strong":[255,255,255,.8],"--glass-border":[255,255,255,.8]}};
+const CP=[["Fondo","--bg-base"],["Acento","--accent-cyan"],["Ingresos","--accent-emerald"],["Gastos","--accent-rose"],["Luz 1","--orb-1"],["Luz 2","--orb-2"],["Luz 3","--orb-3"],["Luz 4","--orb-4"]];
+const rgba=(h,a)=>`rgba(${parseInt(h.slice(1,3),16)},${parseInt(h.slice(3,5),16)},${parseInt(h.slice(5,7),16)},${a})`;
+const hex=v=>{v=v.trim();if(v[0]==="#")return v.length===4?"#"+[...v.slice(1)].map(x=>x+x).join(""):v;return "#"+(v.match(/[\d.]+/g)||[0,0,0]).slice(0,3).map(n=>(+n).toString(16).padStart(2,"0")).join("")};
+const theme=()=>document.documentElement.dataset.theme||"dark";
+function applyUI(){
+  const r=document.documentElement.style,th=theme(),c=ui.colors?.[th]||{};
+  for(const p of [...r])if(p.startsWith("--"))r.removeProperty(p);
+  for(const[k,h]of Object.entries(c)){
+    r.setProperty(k,k.startsWith("--orb")?rgba(h,.32):h);
+    if(k==="--accent-emerald")r.setProperty("--accent-emerald-soft",rgba(h,.16));
+    if(k==="--accent-rose")r.setProperty("--accent-rose-soft",rgba(h,.16));
+  }
+  if(c["--bg-base"])$("themeColorMeta").content=c["--bg-base"];
+  const K=.35+ui.glass/100*1.3;
+  for(const[k,[R,G,B,A]]of Object.entries(GB[th]))r.setProperty(k,`rgba(${R},${G},${B},${Math.min(1,A*K).toFixed(3)})`);
+  r.setProperty("--ui-sat",100+ui.glass*1.7+"%");
+  r.setProperty("--ui-blur",ui.blur+"px");
+  r.setProperty("--radius-xl",ui.radius+"px");
+  r.setProperty("--radius-md",Math.round(ui.radius*.55)+"px");
+}
+function setUI(k,v){ui[k]=v;$("v_"+k).textContent=v;saveUI();applyUI()}
+function setColor(v,h){(ui.colors[theme()]??={})[v]=h;saveUI();applyUI()}
+function resetUI(){ui={...ui,glass:50,blur:26,radius:26,colors:{dark:{},light:{}}};saveUI();applyUI();renderUIBox();toast("Apariencia restablecida")}
+function setLang(c){ui.lang=c;saveUI();location.reload()}
+function renderUIBox(){
+  const sl=(k,l,a,b)=>`<label class="f-lbl"><span class="lbl-row"><span>${l}</span><b id="v_${k}">${ui[k]}</b></span><input type="range" min="${a}" max="${b}" value="${ui[k]}" oninput="setUI('${k}',+this.value)" style="padding:0;height:28px;background:none;border:none"></label>`;
+  const cs=getComputedStyle(document.documentElement);
+  $("uiBox").innerHTML=`<div class="form-2">${CP.map(([l,v])=>`<label class="f-lbl">${l}<input type="color" value="${hex(cs.getPropertyValue(v))}" oninput="setColor('${v}',this.value)" style="height:42px;padding:3px"></label>`).join("")}</div>`+sl("glass","Intensidad del vidrio",0,100)+sl("blur","Difuminado de tarjetas",0,60)+sl("radius","Redondez de bordes",0,40)+`<button type="button" class="btn-glass" onclick="resetUI()">Restablecer apariencia</button>`;
+}
+$("themeSegmented").insertAdjacentHTML("afterend",'<div id="uiBox" class="stack" style="margin-top:12px"></div>');
+$("themeSegmented").closest(".glass").insertAdjacentHTML("afterend",`<div class="glass card-pad stack"><div class="section-head" style="margin-top:0"><h2>Idioma</h2></div><div class="pill-row" style="margin-bottom:0">${[["es","Español"],["en","English"]].map(([c,n])=>`<button type="button" class="pill-chip ${ui.lang===c?"active":""}" onclick="setLang('${c}')">${n}</button>`).join("")}</div></div>`);
+const _atm=applyThemeMode;
+applyThemeMode=m=>{_atm(m);applyUI();if($("uiBox"))renderUIBox()};
+
+/* ---- Idioma ---- */
+function fmt(n){return Number(n||0).toLocaleString(ui.lang==="en"?"en-US":"es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})}
+const D=new Map(`Resumen=Summary|Movimientos=Transactions|Gráfica=Charts|Recibos=Receipts|Ajustes=Settings|Siguiente cobro:=Next payday:|Define el periodo=Set the period|Balance total (=Total balance (|Ingresos del mes=Income this month|Gastos del mes=Expenses this month|Carteras=Wallets|Cartera=Wallet|Filtrar →=Filter →|Movimientos recientes=Recent transactions|Ver todos →=See all →|Sin movimientos.=No transactions.|Sin resultados.=No results.|Gastos por categoría=Expenses by category|Toca un arco=Tap an arc|Total gastos=Total expenses|Presupuestos mensuales (Topes)=Monthly budgets (limits)|Editar topes=Edit limits|Exportar movimientos (CSV)=Export transactions (CSV)|Respaldo JSON=JSON backup|Restaurar JSON=Restore JSON|sin tope=no limit|Nuevo recibo de pago=New pay receipt|Concepto / Puesto=Title / Position|Periodo desde=Period from|Periodo hasta=Period to|Días trabajados=Days worked|Horas extras=Overtime hours|Otras deducciones=Other deductions|Neto a cobrar (GYD)=Net pay (GYD)|Neto a cobrar=Net pay|Frecuencia de cobro=Pay frequency|Quincenal (+14 días)=Biweekly (+14 days)|Semanal (+7 días)=Weekly (+7 days)|Mensual (+30 días)=Monthly (+30 days)|Guardar recibo=Save receipt|Historial de recibos=Receipt history|Sin recibos guardados.=No saved receipts.|Periodo=Period|Cuenta local=Local account|Nombre de cuenta local=Local account name|Exportar respaldo local (fecha y hora)=Export local backup (date and time)|Apariencia=Appearance|Sistema=System|Oscuro=Dark|Claro=Light|+ Nueva=+ New|Moneda y tasas=Currency and rates|Moneda principal=Main currency|Cuántos=How many|vale 1 USD=is 1 USD worth|Categorías=Categories|Renombrar=Rename|Editar=Edit|Quitar=Remove|Seleccionar mes=Select month|Mes y año=Month and year|Aplicar=Apply|Nuevo movimiento=New transaction|Tipo=Type|Gasto=Expense|Ingreso=Income|Monto=Amount|Categoría=Category|Fecha=Date|Nota=Note|Guardar movimiento=Save transaction|Topes mensuales=Monthly limits|Guardar topes=Save limits|Listo=Done|Guardado=Saved|Monto inválido=Invalid amount|Completa el periodo=Fill in the period|Recibo guardado=Receipt saved|Recibo eliminado=Receipt deleted|Restaurado=Restored|JSON inválido=Invalid JSON|Cartera agregada=Wallet added|Cartera actualizada=Wallet updated|Cartera eliminada=Wallet deleted|Ya existe una cartera con ese nombre=A wallet with that name already exists|Debe quedar al menos una cartera=At least one wallet must remain|Categoría duplicada=Duplicate category|Categoría agregada=Category added|Categoría actualizada=Category updated|Categoría eliminada=Category deleted|Debe quedar al menos una categoría=At least one category must remain|Permiso de notificaciones denegado=Notification permission denied|No disponible en este navegador=Not available in this browser|Activa notificaciones en Ajustes del dispositivo=Turn on notifications in your device settings|Recordatorio de cobro activado=Payday reminder on|Recordatorio desactivado=Reminder off|Nombre de la cartera:=Wallet name:|Nuevo nombre de cartera:=New wallet name:|Categoría:=Category:|Nombre:=Name:|Color HEX:=HEX color:|Todas=All|Efectivo=Cash|Comida=Food|Transporte=Transport|Servicios=Utilities|Compras=Shopping|Salud=Health|Entretenimiento=Entertainment|Salario=Salary|Cripto=Crypto|Otros=Other|Ej. Analista / Turno=E.g. Analyst / Shift|Ingresos=Income|Gastos=Expenses|Fondo=Background|Acento=Accent|Luz 1=Glow 1|Luz 2=Glow 2|Luz 3=Glow 3|Luz 4=Glow 4|Intensidad del vidrio=Glass intensity|Difuminado de tarjetas=Card blur|Redondez de bordes=Corner roundness|Restablecer apariencia=Reset appearance|Apariencia restablecida=Appearance reset|Idioma=Language|ENERO=JANUARY|FEBRERO=FEBRUARY|MARZO=MARCH|ABRIL=APRIL|MAYO=MAY|JUNIO=JUNE|JULIO=JULY|AGOSTO=AUGUST|SEPTIEMBRE=SEPTEMBER|OCTUBRE=OCTOBER|NOVIEMBRE=NOVEMBER|DICIEMBRE=DECEMBER`.split("|").map(p=>p.split("=")));
+const P={"Apariencia: ":"Appearance: ","Aviso configurado: ":"Alert set: ","Aviso programado: ":"Alert scheduled: ","Moneda de ":"Currency of ","Próximo cobro en ":"Next payday in ","Respuesta háptica: ":"Haptic feedback: ","Háptica: ":"Haptics: ","¿Eliminar la cartera ":"Delete wallet ","Moneda (":"Currency ("};
+const R=[[/^(\d+) (día|días|semana)\b(.*)$/,(m,n,u,x)=>`${n} ${u==="semana"?"week":n==1?"day":"days"}${x.replace(" antes"," before")}`],[/^1 (\w+) \((.+)\) en (\w+)$/,(m,a,b,c)=>`1 ${a} (${b}) in ${c}`],[/^(.+) \((\d+%)\)$/,(m,a,b)=>`${T(a)} (${b})`]];
+function T(k){
+  if(D.has(k))return D.get(k);
+  if(k.includes(" · "))return k.split(" · ").map(T).join(" · ");
+  for(const[re,f]of R){const m=k.match(re);if(m)return f(...m)}
+  for(const p in P)if(k.startsWith(p))return P[p]+T(k.slice(p.length));
+  return k;
+}
+const one=n=>{const t=n.nodeValue,k=t.trim();if(!k||/^(SCRIPT|STYLE)$/.test(n.parentNode?.nodeName))return;const v=T(k);if(v!==k)n.nodeValue=t.replace(k,v)};
+function tx(root){
+  if(root.nodeType===3)return one(root);
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  while(w.nextNode())one(w.currentNode);
+  root.querySelectorAll("[placeholder],[aria-label]").forEach(e=>["placeholder","aria-label"].forEach(a=>{const v=e.getAttribute(a);if(v){const x=T(v);if(x!==v)e.setAttribute(a,x)}}));
+}
+if(ui.lang==="en"){
+  document.documentElement.lang="en";
+  const _p=window.prompt,_c=window.confirm;
+  window.prompt=(m,d)=>_p(T(m),d);window.confirm=m=>_c(T(m));
+  tx(document.body);
+  new MutationObserver(ms=>ms.forEach(m=>m.type==="characterData"?one(m.target):m.addedNodes.forEach(n=>(n.nodeType===3||n.nodeType===1)&&tx(n)))).observe(document.body,{childList:true,subtree:true,characterData:true});
+}
+applyUI();renderUIBox();renderAll();
 </script>
 </body>
 </html>
