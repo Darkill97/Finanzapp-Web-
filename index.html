@@ -3,31 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#07080d" />
+  <meta name="theme-color" content="#090b12" />
   <title>FinanzApp</title>
   <style>
     :root {
       --ease-spring: cubic-bezier(0.22, 1.28, 0.36, 1);
       --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
-      --accent: #fa2d48;
-      --accent-rgb: 250, 45, 72;
-      --semantic-income: #30d158;
-      --semantic-expense: #ff453a;
-      --income-color: #fa2d48;
-      --expense-color: #ff453a;
+      --bg-base: #090b12;
       --surface: rgba(13, 16, 26, 0.84);
-      --surface-elevated: rgba(22, 27, 43, 0.92);
+      --surface-elevated: rgba(22, 27, 43, 0.9);
       --border: rgba(255, 255, 255, 0.16);
-      --glass-blur: 24px;
       --text-main: #f5f7ff;
       --text-muted: #c2c9de;
-      --blob-opacity: 0.44;
+      --accent: #0a84ff;
+      --accent-rgb: 10, 132, 255;
+      --semantic-income: #30d158;
+      --semantic-expense: #ff453a;
+      --income-color: #30d158;
+      --expense-color: #ff453a;
+      --blob-opacity: 0.42;
       --blob-extra-blur: 0px;
-      --scrim-top: rgba(9, 11, 18, 0.38);
-      --scrim-bottom: rgba(9, 11, 18, 0.82);
-      --tab-shader-opacity: 0.45;
-      --under-bar-opacity: 0.88;
-      --tactile-scale: 0.95;
+      --scrim-top: rgba(9, 11, 18, 0.35);
+      --scrim-bottom: rgba(9, 11, 18, 0.78);
+      --under-bar-opacity: 0;
+      --tab-shader-opacity: 0;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -36,24 +35,23 @@
       margin: 0;
       padding: 0;
       min-height: 100%;
-      background: #07080d;
+      background: var(--bg-base);
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
       overflow-x: hidden;
     }
 
-    /* Fondo tipo Apple Music */
     .am-bg {
       position: fixed;
-      inset: -26vmax;
+      inset: -25vmax;
       z-index: -2;
       pointer-events: none;
       overflow: hidden;
-      background: #07080d;
+      background: var(--bg-base);
       opacity: var(--blob-opacity);
-      filter: blur(calc(74px + var(--blob-extra-blur))) saturate(1.38);
+      filter: blur(calc(74px + var(--blob-extra-blur))) saturate(1.35);
       transform: translateZ(0);
-      transition: opacity 0.35s var(--ease-smooth), filter 0.35s var(--ease-smooth);
+      transition: opacity 0.3s var(--ease-smooth), filter 0.3s var(--ease-smooth);
     }
 
     .am-blob {
@@ -64,9 +62,9 @@
       mix-blend-mode: screen;
       will-change: transform;
     }
-    .am-blob--1 { top: -10%; left: -10%; background: radial-gradient(circle at 30% 30%, var(--accent), transparent 65%); animation: amDrift1 18s ease-in-out infinite alternate; }
+    .am-blob--1 { top: -10%; left: -10%; background: radial-gradient(circle at 30% 30%, #ff375f, transparent 65%); animation: amDrift1 18s ease-in-out infinite alternate; }
     .am-blob--2 { top: 12%; right: -18%; background: radial-gradient(circle at 60% 40%, #5e5ce6, transparent 65%); animation: amDrift2 22s ease-in-out infinite alternate; }
-    .am-blob--3 { bottom: -20%; left: 16%; background: radial-gradient(circle at 50% 60%, #0a84ff, transparent 65%); animation: amDrift3 26s ease-in-out infinite alternate; }
+    .am-blob--3 { bottom: -20%; left: 16%; background: radial-gradient(circle at 50% 60%, var(--accent), transparent 65%); animation: amDrift3 26s ease-in-out infinite alternate; }
     .am-blob--4 { bottom: 4%; right: 10%; background: radial-gradient(circle at 40% 50%, #ff9f0a, transparent 65%); animation: amDrift4 20s ease-in-out infinite alternate; }
 
     .am-scrim {
@@ -75,20 +73,18 @@
       z-index: -1;
       pointer-events: none;
       background:
-        radial-gradient(circle at 50% 0%, var(--scrim-top), var(--scrim-bottom) 74%),
-        linear-gradient(to bottom, var(--scrim-top), var(--scrim-bottom));
+        radial-gradient(circle at 50% 0%, var(--scrim-top), var(--scrim-bottom) 72%),
+        linear-gradient(to bottom, rgba(9, 11, 18, 0.45), rgba(9, 11, 18, 0.72));
     }
 
     .under-bar-fade {
       position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 140px;
-      z-index: 12;
+      left: 0; right: 0; bottom: 0;
+      height: 120px;
+      z-index: -1;
       pointer-events: none;
       opacity: var(--under-bar-opacity);
-      background: linear-gradient(to top, rgba(7, 8, 13, 0.96), rgba(7, 8, 13, 0));
+      background: linear-gradient(to top, rgba(9, 11, 18, 0.92), transparent);
       transition: opacity 0.25s var(--ease-smooth);
     }
 
@@ -100,22 +96,16 @@
     .app {
       max-width: 540px;
       margin: 0 auto;
-      padding: calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 104px);
+      padding: calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 36px);
     }
 
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
+    .header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; }
     .header h1 { margin: 0; font-size: 1.6rem; letter-spacing: -0.02em; }
 
     .glass-card {
       background: var(--surface);
-      backdrop-filter: blur(var(--glass-blur)) saturate(145%);
-      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+      backdrop-filter: blur(24px) saturate(140%);
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
       border: 1px solid var(--border);
       border-radius: 22px;
       padding: 18px;
@@ -137,6 +127,7 @@
       font-size: 0.95rem;
       outline: none;
     }
+    input::placeholder { color: var(--text-muted); }
 
     .spring-btn {
       border: 1px solid rgba(255, 255, 255, 0.18);
@@ -147,34 +138,22 @@
       font-size: 0.92rem;
       padding: 11px 15px;
       cursor: pointer;
-      transition: transform 0.45s var(--ease-spring);
+      transition: transform 0.45s var(--ease-spring), opacity 0.2s var(--ease-smooth);
     }
-    .spring-btn.ghost { background: var(--surface); color: var(--text-main); border-color: var(--border); }
-    .spring-btn:active { transform: scale(var(--tactile-scale)); transition-duration: 0.12s; }
+    .spring-btn.ghost { background: var(--surface); border-color: var(--border); }
+    .spring-btn:active { transform: scale(0.92); transition-duration: 0.12s; }
 
-    .section-title {
-      margin: 22px 4px 10px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
+    .section-title { margin: 22px 4px 10px; font-size: 0.9rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
 
     .tx-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
     .tx-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 14px 16px;
-      border-radius: 18px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 16px; border-radius: 18px;
+      background: var(--surface); border: 1px solid var(--border);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
       transition: transform 0.42s var(--ease-spring);
     }
-    .tx-item:active { transform: scale(var(--tactile-scale)); transition-duration: 0.12s; }
+    .tx-item:active { transform: scale(0.97); transition-duration: 0.12s; }
     .tx-item.is-bouncing { animation: listBounceIn 0.58s var(--ease-spring) both; animation-delay: calc(var(--i, 0) * 55ms); }
     body.no-list-bounce .tx-item.is-bouncing { animation: none !important; }
 
@@ -184,120 +163,47 @@
       100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
 
-    .tx-concept { font-weight: 600; }
+    .tx-concept { font-weight: 600; color: var(--text-main); }
     .tx-amount { font-weight: 700; font-variant-numeric: tabular-nums; }
     .tx-amount.income { color: var(--income-color); }
     .tx-amount.expense { color: var(--expense-color); }
 
-    /* Vistas y panel Apariencia */
-    .view { display: none; }
-    .view.is-active { display: block; animation: springPop 0.42s var(--ease-spring) both; }
-    @keyframes springPop { 0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
-
-    .fa-group {
+    /* Panel plegable Apariencia (no altera el layout principal) */
+    .appearance-drawer {
+      display: none;
+      margin-top: 14px;
       border-radius: 20px;
-      overflow: hidden;
+      padding: 14px;
       background: var(--surface);
       border: 1px solid var(--border);
-      backdrop-filter: blur(var(--glass-blur)) saturate(145%);
-      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
     }
-    .fa-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 13px 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    .appearance-drawer.is-open { display: block; }
+    .ap-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08);
     }
-    .fa-row:last-child { border-bottom: none; }
-    .fa-title { margin: 0; font-size: 0.96rem; font-weight: 600; }
-    .fa-desc { margin: 2px 0 0; font-size: 0.8rem; color: var(--text-muted); }
-    .fa-select { width: auto; min-width: 132px; padding: 8px 10px; border-radius: 12px; }
-    .fa-range { width: 132px; padding: 0; accent-color: var(--accent); background: transparent; border: none; }
-    .fa-color { width: 34px; height: 28px; padding: 0; border-radius: 8px; cursor: pointer; background: transparent; }
+    .ap-row:last-child { border-bottom: none; }
+    .ap-title { margin: 0; font-size: 0.92rem; font-weight: 600; }
+    .ap-desc { margin: 2px 0 0; font-size: 0.78rem; color: var(--text-muted); }
+    .ap-select { width: auto; min-width: 124px; padding: 7px 10px; border-radius: 11px; font-size: 0.86rem; }
+    .ap-range { width: 124px; padding: 0; accent-color: var(--accent); background: transparent; border: none; }
+    .ap-color { width: 34px; height: 28px; padding: 0; border-radius: 8px; cursor: pointer; background: transparent; }
 
-    .fa-mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
-    .fa-mode-btn {
-      padding: 12px;
-      border-radius: 16px;
-      border: 1.5px solid var(--border);
-      background: var(--surface);
-      color: var(--text-main);
-      font-weight: 600;
-      cursor: pointer;
+    .ap-mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+    .ap-mode-btn {
+      padding: 9px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface-elevated); color: var(--text-main); font-weight: 600; font-size: 0.84rem; cursor: pointer;
     }
-    .fa-mode-btn.is-active { border-color: var(--accent); background: rgba(var(--accent-rgb), 0.16); }
+    .ap-mode-btn.is-active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
-    .switch { position: relative; width: 50px; height: 30px; display: inline-block; flex-shrink: 0; }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .slider { position: absolute; inset: 0; border-radius: 999px; background: rgba(120, 120, 128, 0.45); transition: background 0.25s; cursor: pointer; }
-    .slider::before { content: ""; position: absolute; width: 26px; height: 26px; left: 2px; top: 2px; border-radius: 50%; background: #fff; transition: transform 0.35s var(--ease-spring); }
-    .switch input:checked + .slider { background: var(--accent); }
-    .switch input:checked + .slider::before { transform: translateX(20px); }
-
-    .mini-btn { border: 1px solid var(--border); background: var(--surface-elevated); color: var(--text-main); border-radius: 9px; padding: 5px 9px; font-size: 0.82rem; cursor: pointer; }
-
-    /* Barra inferior */
-    .tabbar-wrap {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: calc(env(safe-area-inset-bottom) + 10px);
-      z-index: 20;
-      display: flex;
-      justify-content: center;
-      padding: 0 14px;
-      pointer-events: none;
-    }
-    .tabbar {
-      position: relative;
-      pointer-events: auto;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      padding: 6px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
-      overflow: hidden;
-    }
-    .tabbar::before {
-      content: "";
-      position: absolute;
-      inset: -40%;
-      z-index: 0;
-      pointer-events: none;
-      opacity: var(--tab-shader-opacity);
-      background: radial-gradient(circle at 25% 50%, var(--accent), transparent 55%), radial-gradient(circle at 80% 50%, #5e5ce6, transparent 55%);
-      filter: blur(22px);
-    }
-    .tab-btn {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      min-width: 68px;
-      padding: 8px 12px;
-      border: none;
-      border-radius: 999px;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 0.72rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .tab-btn.is-active { background: rgba(255, 255, 255, 0.14); color: var(--text-main); }
-    .tabbar.icons-only .tab-label { display: none; }
-    .tabbar.icons-only .tab-btn { min-width: 52px; padding: 11px 14px; }
+    body.tabbar-icons-only .tab-label { display: none; }
+    body.tabbar-no-shader .tabbar-shader { opacity: 0 !important; }
 
     @media (prefers-reduced-motion: reduce) {
-      .am-blob, .tx-item.is-bouncing, .view.is-active { animation: none !important; }
+      .am-blob, .tx-item.is-bouncing { animation: none !important; }
+      .glass-card, .spring-btn, .tx-item { transition: none !important; }
     }
   </style>
 </head>
@@ -312,78 +218,183 @@
   <div class="under-bar-fade" aria-hidden="true"></div>
 
   <main class="app">
-    <section class="view is-active" id="homeView">
-      <header class="header">
-        <h1>FinanzApp</h1>
-        <div style="display:flex;gap:8px;">
-          <button class="spring-btn ghost" id="replayBtn" type="button">Rebotar</button>
-          <button class="spring-btn ghost" id="openAppearanceBtn" type="button">Apariencia</button>
-        </div>
-      </header>
-
-      <div class="glass-card">
-        <p class="balance-label">Balance disponible</p>
-        <p class="balance-value" id="balanceValue">$0.00</p>
-
-        <form class="form-grid" id="txForm">
-          <input id="conceptInput" type="text" placeholder="Concepto" required />
-          <input id="amountInput" type="number" step="0.01" placeholder="Monto" required />
-          <select id="typeInput" aria-label="Tipo">
-            <option value="expense">Gasto</option>
-            <option value="income">Ingreso</option>
-          </select>
-          <button class="spring-btn" type="submit" style="grid-column: 1 / -1;">Agregar movimiento</button>
-        </form>
+    <header class="header">
+      <h1>FinanzApp</h1>
+      <div style="display:flex;gap:8px;">
+        <button class="spring-btn ghost" id="replayBtn" type="button">Rebotar lista</button>
+        <button class="spring-btn ghost" id="toggleAppearanceBtn" type="button">Apariencia</button>
       </div>
+    </header>
 
-      <h2 class="section-title">Movimientos</h2>
-      <ul class="tx-list" id="txList"></ul>
+    <section class="glass-card">
+      <p class="balance-label">Balance disponible</p>
+      <p class="balance-value" id="balanceValue">$0.00</p>
+
+      <form class="form-grid" id="txForm">
+        <input id="conceptInput" type="text" placeholder="Concepto" required />
+        <input id="amountInput" type="number" step="0.01" placeholder="Monto" required />
+        <select id="typeInput" aria-label="Tipo">
+          <option value="expense">Gasto</option>
+          <option value="income">Ingreso</option>
+        </select>
+        <button class="spring-btn" type="submit" style="grid-column: 1 / -1;">Agregar movimiento</button>
+      </form>
     </section>
 
-    <section class="view" id="appearanceView">
-      <header class="header">
-        <button class="spring-btn ghost" id="backHomeBtn" type="button">‹ Atrás</button>
-        <h1 style="font-size:1.35rem;">Apariencia</h1>
-        <span style="width:74px;"></span>
-      </header>
-
-      <h2 class="section-title">Énfasis</h2>
-      <div class="fa-group">
-        <div class="fa-row">
-          <div><p class="fa-title">Preajuste de énfasis</p><p class="fa-desc">Color principal de la malla y botones</p></div>
-          <select class="fa-select" id="presetSelect">
-            <option value="#fa2d48">Apple Music</option>
-            <option value="#30d158">Esmeralda</option>
-            <option value="#5e5ce6">Índigo</option>
-            <option value="#ff9f0a">Ámbar</option>
-          </select>
-        </div>
-        <div class="fa-row">
-          <div><p class="fa-title">Color de énfasis</p><p class="fa-desc" id="accentHex">#FA2D48</p></div>
-          <input class="fa-color" type="color" id="accentPicker" value="#fa2d48" />
-        </div>
-        <div class="fa-row">
-          <div><p class="fa-title">Color de ingresos</p><p class="fa-desc">Acento o verde semántico</p></div>
-          <select class="fa-select" id="incomeModeSelect">
-            <option value="accent">Color de acento</option>
-            <option value="semantic">Verde semántico</option>
-          </select>
-        </div>
+    <!-- Sección Apariencia integrada como cajón plegable en Ajustes/cabecera -->
+    <aside class="appearance-drawer" id="appearanceDrawer" aria-label="Apariencia">
+      <div class="ap-row">
+        <div><p class="ap-title">Preajuste de énfasis</p><p class="ap-desc">Cambia acento y malla</p></div>
+        <select class="ap-select" id="apPreset">
+          <option value="#0a84ff">Azul iOS</option>
+          <option value="#fa2d48">Apple Music</option>
+          <option value="#30d158">Esmeralda</option>
+          <option value="#5e5ce6">Índigo</option>
+        </select>
+      </div>
+      <div class="ap-row">
+        <div><p class="ap-title">Color de énfasis</p><p class="ap-desc" id="apHex">#0A84FF</p></div>
+        <input class="ap-color" type="color" id="apColor" value="#0a84ff" />
+      </div>
+      <div class="ap-row">
+        <div><p class="ap-title">Rebote en listas</p><p class="ap-desc">Entrada escalonada</p></div>
+        <input type="checkbox" id="apBounce" checked />
       </div>
 
-      <h2 class="section-title">Cristal y rebote</h2>
-      <div class="fa-group">
-        <div class="fa-row">
-          <div><p class="fa-title">Material de cristal</p><p class="fa-desc">Transparencia de tarjetas y barra</p></div>
-          <select class="fa-select" id="glassMaterialSelect">
-            <option value="high">Alto contraste</option>
-            <option value="balanced">Equilibrado</option>
-            <option value="transparent">Transparente</option>
-          </select>
-        </div>
-        <div class="fa-row">
-          <div><p class="fa-title">Rebote en listas</p><p class="fa-desc">Entrada escalonada al cargar o agregar</p></div>
-          <label class="switch"><input type="checkbox" id="bounceToggle" checked /><span class="slider"></span></label>
-        </div>
-        <div class="fa-row">
-          <div><p class="fa-title">Respuesta táctil
+      <div class="ap-mode-grid">
+        <button type="button" class="ap-mode-btn is-active" id="apModeLabels">Iconos y nombres</button>
+        <button type="button" class="ap-mode-btn" id="apModeIcons">Solo iconos</button>
+      </div>
+
+      <div class="ap-row">
+        <div><p class="ap-title">Difuminar bajo la barra</p><p class="ap-desc">Velo inferior</p></div>
+        <input type="checkbox" id="apFade" />
+      </div>
+      <div class="ap-row">
+        <div><p class="ap-title">Desenfoque del fondo</p><p class="ap-desc" id="apBlurVal">0%</p></div>
+        <input class="ap-range" type="range" id="apBlur" min="0" max="100" value="0" />
+      </div>
+      <div class="ap-row">
+        <div><p class="ap-title">Shader de la barra</p><p class="ap-desc">Resplandor inferior</p></div>
+        <input type="checkbox" id="apShader" />
+      </div>
+    </aside>
+
+    <h2 class="section-title">Movimientos</h2>
+    <ul class="tx-list" id="txList"></ul>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'finanzapp_tx_v1';
+    const AP_KEY = 'finanzapp_ap_v1';
+    const txListEl = document.getElementById('txList');
+    const balanceEl = document.getElementById('balanceValue');
+    const formEl = document.getElementById('txForm');
+    const replayBtn = document.getElementById('replayBtn');
+    const drawer = document.getElementById('appearanceDrawer');
+
+    function safeRead(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    const defaultAp = { accent: '#0a84ff', bounce: true, tabMode: 'labels', fade: false, blur: 0, shader: false };
+    let ap = { ...defaultAp, ...safeRead(AP_KEY, {}) };
+    let transactions = safeRead(STORAGE_KEY, null) || [
+      { id: 1, concept: 'Salario quincenal', amount: 1200, type: 'income' },
+      { id: 2, concept: 'Supermercado', amount: 85.5, type: 'expense' },
+      { id: 3, concept: 'Transporte', amount: 24, type: 'expense' }
+    ];
+
+    function applyAp() {
+      try { localStorage.setItem(AP_KEY, JSON.stringify(ap)); } catch (_) {}
+      const root = document.documentElement;
+      root.style.setProperty('--accent', ap.accent);
+      root.style.setProperty('--blob-extra-blur', `${Math.round(ap.blur * 0.4)}px`);
+      root.style.setProperty('--under-bar-opacity', ap.fade ? '0.9' : '0');
+      root.style.setProperty('--tab-shader-opacity', ap.shader ? '0.45' : '0');
+      document.body.classList.toggle('no-list-bounce', !ap.bounce);
+      document.body.classList.toggle('tabbar-icons-only', ap.tabMode === 'icons');
+      document.body.classList.toggle('tabbar-no-shader', !ap.shader);
+
+      document.getElementById('apHex').textContent = ap.accent.toUpperCase();
+      document.getElementById('apColor').value = ap.accent;
+      document.getElementById('apPreset').value = ['#0a84ff','#fa2d48','#30d158','#5e5ce6'].includes(ap.accent) ? ap.accent : '#0a84ff';
+      document.getElementById('apBounce').checked = ap.bounce;
+      document.getElementById('apFade').checked = ap.fade;
+      document.getElementById('apBlur').value = ap.blur;
+      document.getElementById('apBlurVal').textContent = `${ap.blur}%`;
+      document.getElementById('apShader').checked = ap.shader;
+      document.getElementById('apModeLabels').classList.toggle('is-active', ap.tabMode === 'labels');
+      document.getElementById('apModeIcons').classList.toggle('is-active', ap.tabMode === 'icons');
+    }
+
+    function saveAndRender(shouldBounce = true) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions)); } catch (_) {}
+      const total = transactions.reduce((acc, t) => t.type === 'income' ? acc + t.amount : acc - t.amount, 0);
+      balanceEl.textContent = `${total < 0 ? '-' : ''}$${Math.abs(total).toFixed(2)}`;
+
+      txListEl.innerHTML = '';
+      transactions.forEach((t, idx) => {
+        const li = document.createElement('li');
+        li.className = 'tx-item';
+        li.style.setProperty('--i', Math.min(idx, 10));
+        li.innerHTML = `
+          <span class="tx-concept">${escapeHtml(t.concept)}</span>
+          <span class="tx-amount ${t.type}">${t.type === 'income' ? '+' : '-'}$${Number(t.amount).toFixed(2)}</span>
+        `;
+        txListEl.appendChild(li);
+      });
+
+      if (shouldBounce && ap.bounce) animateListBounce();
+    }
+
+    function animateListBounce() {
+      if (!ap.bounce) return;
+      const items = txListEl.querySelectorAll('.tx-item');
+      items.forEach((el) => {
+        el.classList.remove('is-bouncing');
+        void el.offsetWidth;
+        el.classList.add('is-bouncing');
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    document.getElementById('toggleAppearanceBtn').addEventListener('click', () => drawer.classList.toggle('is-open'));
+    document.getElementById('apPreset').addEventListener('change', (e) => { ap.accent = e.target.value; applyAp(); });
+    document.getElementById('apColor').addEventListener('input', (e) => { ap.accent = e.target.value; applyAp(); });
+    document.getElementById('apBounce').addEventListener('change', (e) => { ap.bounce = e.target.checked; applyAp(); animateListBounce(); });
+    document.getElementById('apModeLabels').addEventListener('click', () => { ap.tabMode = 'labels'; applyAp(); });
+    document.getElementById('apModeIcons').addEventListener('click', () => { ap.tabMode = 'icons'; applyAp(); });
+    document.getElementById('apFade').addEventListener('change', (e) => { ap.fade = e.target.checked; applyAp(); });
+    document.getElementById('apBlur').addEventListener('input', (e) => { ap.blur = +e.target.value; applyAp(); });
+    document.getElementById('apShader').addEventListener('change', (e) => { ap.shader = e.target.checked; applyAp(); });
+
+    formEl.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const concept = document.getElementById('conceptInput').value.trim();
+      const amount = parseFloat(document.getElementById('amountInput').value);
+      const type = document.getElementById('typeInput').value;
+      if (!concept || Number.isNaN(amount)) return;
+
+      transactions.unshift({ id: Date.now(), concept, amount, type });
+      formEl.reset();
+      saveAndRender(true);
+    });
+
+    replayBtn.addEventListener('click', () => animateListBounce());
+
+    applyAp();
+    saveAndRender(true);
+  </script>
+</body>
+</html>
