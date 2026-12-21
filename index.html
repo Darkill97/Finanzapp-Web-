@@ -145,15 +145,19 @@ label.f-lbl{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weigh
 .toggle-chip.on{background:var(--accent-emerald-soft);color:var(--accent-emerald);border-color:rgba(52,211,153,.35)}
 input,select{display:block;width:100%;max-width:100%;min-width:0;border:1px solid var(--glass-border-subtle);background:var(--input-bg);color:var(--text-primary);padding:12px 12px;border-radius:14px;font-size:15px;font-family:inherit;outline:none}
 input[type="date"]{position:relative;overflow:hidden;-webkit-appearance:none;appearance:none;text-align:left;line-height:1.25}
-input:disabled{opacity:.42;cursor:not-allowed}
 input:focus,select:focus{border-color:var(--accent-cyan)}
+
+/* Switch iOS / Android */
+.ios-switch{position:relative;width:50px;height:30px;border-radius:999px;border:1px solid var(--glass-border-subtle);background:var(--glass-pill);cursor:pointer;padding:0;transition:background .22s ease,border-color .22s ease;flex-shrink:0}
+.ios-switch::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.28);transition:transform .24s cubic-bezier(.22,1.25,.36,1)}
+.ios-switch.on{background:var(--accent-emerald);border-color:rgba(52,211,153,.55)}
+.ios-switch.on::after{transform:translateX(20px)}
 
 .profile-box{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .avatar{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--glass-pill-active);border:1px solid var(--glass-border);font-weight:800;font-size:20px;overflow:hidden;flex-shrink:0}
-.avatar img{width:100%;height:100%;object-fit:cover}
 .badge-local{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--accent-emerald-soft);color:var(--accent-emerald);margin-top:4px}
-.cat-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--glass-border-subtle)}
-.cat-item:last-child{border-bottom:none}
+.cat-item,.wallet-edit-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--glass-border-subtle)}
+.cat-item:last-child,.wallet-edit-item:last-child{border-bottom:none}
 .dot{width:11px;height:11px;border-radius:50%;display:inline-block;flex-shrink:0}
 
 .donut-container{position:relative;width:230px;height:230px;margin:4px auto 18px;display:grid;place-items:center}
@@ -299,10 +303,14 @@ input:focus,select:focus{border-color:var(--accent-cyan)}
   <div class="glass card-pad">
     <div class="section-head" style="margin-top:0"><h2>Nuevo recibo de pago</h2></div>
     <form id="receiptForm" class="form-grid" autocomplete="off">
-      <label class="f-lbl">
-        <span class="lbl-row"><span>Concepto / Puesto</span><button type="button" class="toggle-chip" id="tglTitle" onclick="toggleReceiptField('title')">Off</button></span>
-        <input type="text" id="recTitle" autocomplete="off" maxlength="60" disabled />
-      </label>
+      <div class="receipt-summary">
+        <span style="font-size:13px;font-weight:600">Concepto / Puesto</span>
+        <button type="button" class="toggle-chip" id="tglTitle" onclick="toggleReceiptField('title')">Off</button>
+      </div>
+      <div id="wrapTitle" style="display:none">
+        <input type="text" id="recTitle" autocomplete="off" maxlength="60" placeholder="Ej. Analista / Turno" />
+      </div>
+
       <div class="form-2">
         <label class="f-lbl">Periodo desde
           <input type="date" id="recStart" required onchange="updateNextPayPreview()" />
@@ -319,25 +327,39 @@ input:focus,select:focus{border-color:var(--accent-cyan)}
           <input type="number" step="0.01" min="0" id="recOt" value="0" autocomplete="off" />
         </label>
       </div>
+
       <div class="form-2">
-        <label class="f-lbl">Bruto (GYD)
-          <input type="number" step="0.01" min="0" id="recGross" value="0" autocomplete="off" oninput="calcReceiptNet()" required />
-        </label>
-        <label class="f-lbl">
-          <span class="lbl-row"><span>NIS (GYD)</span><button type="button" class="toggle-chip" id="tglNis" onclick="toggleReceiptField('nis')">Off</button></span>
-          <input type="number" step="0.01" min="0" id="recNis" value="0" autocomplete="off" oninput="calcReceiptNet()" disabled />
-        </label>
+        <div class="stack" style="gap:6px">
+          <div class="receipt-summary" style="padding:9px 12px">
+            <span style="font-size:12px;font-weight:600">NIS (GYD)</span>
+            <button type="button" class="toggle-chip" id="tglNis" onclick="toggleReceiptField('nis')">Off</button>
+          </div>
+          <div id="wrapNis" style="display:none">
+            <input type="number" step="0.01" min="0" id="recNis" value="0" autocomplete="off" oninput="calcReceiptNet()" />
+          </div>
+        </div>
+
+        <div class="stack" style="gap:6px">
+          <div class="receipt-summary" style="padding:9px 12px">
+            <span style="font-size:12px;font-weight:600">PAYE (GYD)</span>
+            <button type="button" class="toggle-chip" id="tglPaye" onclick="toggleReceiptField('paye')">Off</button>
+          </div>
+          <div id="wrapPaye" style="display:none">
+            <input type="number" step="0.01" min="0" id="recPaye" value="0" autocomplete="off" oninput="calcReceiptNet()" />
+          </div>
+        </div>
       </div>
-      <div class="form-2">
-        <label class="f-lbl">
-          <span class="lbl-row"><span>PAYE (GYD)</span><button type="button" class="toggle-chip" id="tglPaye" onclick="toggleReceiptField('paye')">Off</button></span>
-          <input type="number" step="0.01" min="0" id="recPaye" value="0" autocomplete="off" oninput="calcReceiptNet()" disabled />
-        </label>
-        <label class="f-lbl">
-          <span class="lbl-row"><span>Otras deducciones</span><button type="button" class="toggle-chip" id="tglOther" onclick="toggleReceiptField('other')">Off</button></span>
-          <input type="number" step="0.01" min="0" id="recOther" value="0" autocomplete="off" oninput="calcReceiptNet()" disabled />
-        </label>
+
+      <div class="stack" style="gap:6px">
+        <div class="receipt-summary" style="padding:9px 12px">
+          <span style="font-size:12px;font-weight:600">Otras deducciones</span>
+          <button type="button" class="toggle-chip" id="tglOther" onclick="toggleReceiptField('other')">Off</button>
+        </div>
+        <div id="wrapOther" style="display:none">
+          <input type="number" step="0.01" min="0" id="recOther" value="0" autocomplete="off" oninput="calcReceiptNet()" />
+        </div>
       </div>
+
       <label class="f-lbl">Neto a cobrar (GYD)
         <input type="number" step="0.01" min="0" id="recNet" value="0" autocomplete="off" required />
       </label>
@@ -365,7 +387,6 @@ input:focus,select:focus{border-color:var(--accent-cyan)}
       <div class="avatar" id="profileAvatar">L</div>
       <div style="min-width:0">
         <div style="font-size:16px;font-weight:800" id="profileName">Cuenta local</div>
-        <div style="font-size:12.5px;color:var(--text-secondary)" id="profileEmail">Guardado únicamente en este dispositivo</div>
         <span class="badge-local" id="accountBadge">Local</span>
       </div>
     </div>
@@ -373,17 +394,19 @@ input:focus,select:focus{border-color:var(--accent-cyan)}
       <label class="f-lbl">Nombre de cuenta local
         <input type="text" id="localAccountName" autocomplete="off" maxlength="40" onchange="saveLocalAccount()" />
       </label>
-      <label class="f-lbl">Etiqueta secundaria
-        <input type="text" id="localAccountTag" autocomplete="off" maxlength="40" onchange="saveLocalAccount()" />
-      </label>
     </div>
     <div class="receipt-summary" style="margin-bottom:12px">
-      <span style="font-size:13px;font-weight:600">Vibración háptica (Android / compatible)</span>
-      <button type="button" class="toggle-chip on" id="tglHaptics" onclick="toggleHaptics()">Activo</button>
+      <span style="font-size:13px;font-weight:600" id="hapticsStateLabel">Respuesta háptica: On</span>
+      <button type="button" class="ios-switch on" id="tglHaptics" role="switch" aria-checked="true" aria-label="Respuesta háptica" onclick="toggleHaptics()"></button>
     </div>
     <div class="stack">
       <button type="button" class="btn-glass btn-primary" onclick="exportLocalBackup()">Exportar respaldo local (fecha y hora)</button>
     </div>
+  </div>
+
+  <div class="glass card-pad">
+    <div class="section-head" style="margin-top:0"><h2>Carteras</h2></div>
+    <div id="walletsBox"></div>
   </div>
 
   <div class="glass card-pad stack">
@@ -497,7 +520,7 @@ const DEFAULT_CATS = [
 
 function defaultState(){
   return {
-    localAccount:{name:"Cuenta local",tag:""},
+    localAccount:{name:"Cuenta local"},
     baseCurrency:"GYD",
     usdPerBaseRate:209,
     wallets:[
@@ -555,14 +578,17 @@ function toggleHaptics(){
   saveState();
   renderHapticsToggle();
   if (state.hapticsEnabled) Haptics.trigger("selection");
-  toast(state.hapticsEnabled ? "Vibración activada" : "Vibración desactivada");
+  toast(state.hapticsEnabled ? "Háptica: On" : "Háptica: Off");
 }
 function renderHapticsToggle(){
-  const btn = $("tglHaptics");
-  if (!btn) return;
+  const sw = $("tglHaptics");
+  const lbl = $("hapticsStateLabel");
   const on = Boolean(state.hapticsEnabled);
-  btn.classList.toggle("on", on);
-  btn.textContent = on ? "Activo" : "Off";
+  if (sw){
+    sw.classList.toggle("on", on);
+    sw.setAttribute("aria-checked", on ? "true" : "false");
+  }
+  if (lbl) lbl.textContent = `Respuesta háptica: ${on ? "On" : "Off"}`;
 }
 
 function loadState(){
@@ -570,7 +596,7 @@ function loadState(){
     const raw = JSON.parse(localStorage.getItem(STATE_KEY) || localStorage.getItem("finanzapp_v5_state") || localStorage.getItem("finanzapp_v4_state"));
     if(!raw || !Array.isArray(raw.wallets)) return defaultState();
     const merged = Object.assign(defaultState(), raw);
-    merged.localAccount = Object.assign({name:"Cuenta local",tag:""}, raw.localAccount || {});
+    merged.localAccount = {name:(raw.localAccount?.name || "Cuenta local")};
     merged.receiptToggles = Object.assign({title:false,nis:false,paye:false,other:false}, raw.receiptToggles || {});
     merged.paydayAlert = Object.assign({enabled:false,leadDays:1,lastNotifiedKey:""}, raw.paydayAlert || {});
     merged.hapticsEnabled = raw.hapticsEnabled !== false;
@@ -697,33 +723,36 @@ function initDockDrag(){
 function applyReceiptToggles(){
   const t = state.receiptToggles;
   const map = [
-    ["title","recTitle","tglTitle"],
-    ["nis","recNis","tglNis"],
-    ["paye","recPaye","tglPaye"],
-    ["other","recOther","tglOther"]
+    ["title","wrapTitle","recTitle","tglTitle"],
+    ["nis","wrapNis","recNis","tglNis"],
+    ["paye","wrapPaye","recPaye","tglPaye"],
+    ["other","wrapOther","recOther","tglOther"]
   ];
-  map.forEach(([key, inputId, btnId]) => {
+  map.forEach(([key, wrapId, inputId, btnId]) => {
     const on = Boolean(t[key]);
-    const inp = $(inputId), btn = $(btnId);
-    inp.disabled = !on;
+    const wrap = $(wrapId), inp = $(inputId), btn = $(btnId);
+    wrap.style.display = on ? "block" : "none";
     if(!on && key !== "title") inp.value = "0";
     if(!on && key === "title") inp.value = "";
     btn.classList.toggle("on", on);
-    btn.textContent = on ? "Activo" : "Off";
+    btn.textContent = on ? "On" : "Off";
   });
-  calcReceiptNet();
 }
 function toggleReceiptField(key){
   state.receiptToggles[key] = !state.receiptToggles[key];
-  saveState(); applyReceiptToggles();
+  saveState();
+  applyReceiptToggles();
+  if(!state.receiptToggles[key]) calcReceiptNet();
 }
 function calcReceiptNet(){
   const t = state.receiptToggles;
-  const gross = Number($("recGross").value) || 0;
+  const netInput = $("recNet");
+  const curNet = Number(netInput.value) || 0;
   const nis = t.nis ? (Number($("recNis").value) || 0) : 0;
   const paye = t.paye ? (Number($("recPaye").value) || 0) : 0;
   const other = t.other ? (Number($("recOther").value) || 0) : 0;
-  $("recNet").value = Math.max(0, gross - nis - paye - other).toFixed(2);
+  const totalDed = nis + paye + other;
+  if (totalDed > 0 && curNet === 0) netInput.value = "0.00";
 }
 function computeNextPayDate(endISO, freqDays){
   if(!endISO) return null;
@@ -814,7 +843,6 @@ function resetReceiptForm(){
   $("recEnd").value = "";
   $("recDays").value = "0";
   $("recOt").value = "0";
-  $("recGross").value = "0";
   $("recNis").value = "0";
   $("recPaye").value = "0";
   $("recOther").value = "0";
@@ -830,17 +858,17 @@ $("receiptForm").addEventListener("submit", e=>{
   const freq = Number($("recFreq").value) || 14;
   const nextDate = computeNextPayDate(end, freq).toISOString().slice(0,10);
   const t = state.receiptToggles;
+  const net = Number($("recNet").value)||0;
   state.receipts.unshift({
     id:Date.now().toString(36),
     title:t.title ? (($("recTitle").value || "Recibo").trim()) : "",
     start, end,
     days:Number($("recDays").value)||0,
     overtime:Number($("recOt").value)||0,
-    gross:Number($("recGross").value)||0,
     nis:t.nis ? (Number($("recNis").value)||0) : 0,
     paye:t.paye ? (Number($("recPaye").value)||0) : 0,
     other:t.other ? (Number($("recOther").value)||0) : 0,
-    net:Number($("recNet").value)||0,
+    net,
     freq,
     nextPayDate:nextDate
   });
@@ -882,10 +910,9 @@ function renderReceipts(){
             <div class="receipt-line"><span>Periodo</span><span>${r.start} — ${r.end}</span></div>
             <div class="receipt-line"><span>Días trabajados</span><span>${r.days}</span></div>
             <div class="receipt-line"><span>Horas extras</span><span>${r.overtime}</span></div>
-            <div class="receipt-line"><span>Bruto</span><span>GYD ${fmt(r.gross)}</span></div>
-            <div class="receipt-line"><span>NIS</span><span>GYD ${fmt(r.nis)}</span></div>
-            <div class="receipt-line"><span>PAYE</span><span>GYD ${fmt(r.paye)}</span></div>
-            <div class="receipt-line"><span>Otras deducciones</span><span>GYD ${fmt(r.other)}</span></div>
+            ${r.nis ? `<div class="receipt-line"><span>NIS</span><span>GYD ${fmt(r.nis)}</span></div>` : ""}
+            ${r.paye ? `<div class="receipt-line"><span>PAYE</span><span>GYD ${fmt(r.paye)}</span></div>` : ""}
+            ${r.other ? `<div class="receipt-line"><span>Otras deducciones</span><span>GYD ${fmt(r.other)}</span></div>` : ""}
           </div>
           <div class="receipt-total"><span>Neto a cobrar</span><span style="color:var(--accent-emerald)">GYD ${fmt(r.net)}</span></div>
         </div>
@@ -904,7 +931,6 @@ document.addEventListener("click", () => {
 /* ---------------- CUENTA LOCAL ---------------- */
 function saveLocalAccount(){
   state.localAccount.name = ($("localAccountName").value || "Cuenta local").trim().slice(0,40);
-  state.localAccount.tag = ($("localAccountTag").value || "").trim().slice(0,40);
   saveState(); renderAccountUI(); toast("Guardado");
 }
 function exportLocalBackup(){
@@ -920,7 +946,26 @@ function exportLocalBackup(){
   a.download = `finanzapp_${slugAccountName()}_${timestampSlug()}.json`; a.click();
 }
 
-/* ---------------- MOVIMIENTOS, TOPES, AJUSTES ---------------- */
+/* ---------------- CARTERAS, MOVIMIENTOS, TOPES, CATEGORÍAS ---------------- */
+function renameWallet(index){
+  const w = state.wallets[index];
+  if(!w) return;
+  const nextName = prompt("Nuevo nombre de cartera:", w.id);
+  if(!nextName) return;
+  const clean = nextName.trim().slice(0,24);
+  if(!clean || clean === w.id) return;
+  if(state.wallets.some((item, idx) => idx !== index && item.id.toLowerCase() === clean.toLowerCase())){
+    return toast("Ya existe una cartera con ese nombre");
+  }
+  const oldId = w.id;
+  w.id = clean;
+  state.txs.forEach(t => { if(t.wallet === oldId) t.wallet = clean; });
+  if(walletFilter === oldId) walletFilter = clean;
+  saveState();
+  renderAll();
+  toast("Cartera actualizada");
+}
+
 function openTxModal(){
   $("txWallet").innerHTML = state.wallets.map(w=>`<option value="${w.id}">${w.id} (${w.currency})</option>`).join("");
   $("txCat").innerHTML = state.categories.map(c=>`<option value="${c.name}">${c.name}</option>`).join("");
@@ -953,20 +998,27 @@ function changeUsdRate(val){ const n = Number(val); if(n>0){ state.usdPerBaseRat
 function addCategoryPrompt(){
   const name = prompt("Categoría:"); if(!name) return;
   const clean = name.trim().slice(0,24);
-  if(!clean || state.categories.some(c=>c.name.toLowerCase()===clean.toLowerCase())) return;
-  state.categories.push({name:clean,color:"#38bdf8"}); saveState(); renderAll();
+  if(!clean || state.categories.some(c=>c.name.toLowerCase()===clean.toLowerCase())) return toast("Categoría duplicada");
+  const color = (prompt("Color HEX:", "#38bdf8") || "#38bdf8").trim();
+  state.categories.push({name:clean,color:/^#[0-9a-fA-F]{6}$/.test(color)?color:"#38bdf8"});
+  saveState(); renderAll(); toast("Categoría agregada");
 }
 function editCategory(i){
   const c = state.categories[i]; const name = prompt("Nombre:", c.name); if(!name||!name.trim()) return;
   const old = c.name, next = name.trim().slice(0,24);
+  const color = (prompt("Color HEX:", c.color) || c.color).trim();
   state.txs.forEach(t=>{ if(t.category===old) t.category = next; });
-  state.budgets[next] = state.budgets[old]||0; delete state.budgets[old]; c.name = next; saveState(); renderAll();
+  state.budgets[next] = state.budgets[old]||0; delete state.budgets[old];
+  c.name = next;
+  if(/^#[0-9a-fA-F]{6}$/.test(color)) c.color = color;
+  saveState(); renderAll(); toast("Categoría actualizada");
 }
 function deleteCategory(i){
-  if(state.categories.length<=1) return;
+  if(state.categories.length<=1) return toast("Debe quedar al menos una categoría");
   const c = state.categories[i];
   state.txs.forEach(t=>{ if(t.category===c.name) t.category = "Otros"; });
-  state.categories.splice(i,1); saveState(); renderAll();
+  delete state.budgets[c.name];
+  state.categories.splice(i,1); saveState(); renderAll(); toast("Categoría eliminada");
 }
 function exportCSV(){
   const rows = [["id","fecha","tipo","cartera","categoria","monto","nota"]].concat(state.txs.map(t=>[t.id,t.date,t.type,t.wallet,t.category,t.amount,t.note]));
@@ -987,11 +1039,9 @@ function importJSON(ev){
 
 function renderAccountUI(){
   $("localAccountName").value = state.localAccount.name || "Cuenta local";
-  $("localAccountTag").value = state.localAccount.tag || "";
   renderHapticsToggle();
   const displayName = state.localAccount.name || "Cuenta local";
   $("profileName").textContent = displayName;
-  $("profileEmail").textContent = state.localAccount.tag || "Guardado únicamente en este dispositivo";
   $("accountBadge").textContent = "Local";
   $("profileAvatar").textContent = displayName[0].toUpperCase();
 }
@@ -1076,6 +1126,13 @@ function renderAll(){
     const pct = limit>0 ? Math.min(100, Math.round(used/limit*100)) : 0;
     return `<div class="budget-row"><div style="display:flex;justify-content:space-between;font-size:13px"><strong>${c.name}</strong><span class="tabular">${fmt(used)}${limit?` / ${fmt(limit)} (${pct}%)`:" · sin tope"}</span></div><div class="budget-track"><div class="budget-fill" style="width:${pct}%"></div></div></div>`;
   }).join("");
+
+  $("walletsBox").innerHTML = state.wallets.map((w,i)=>`
+    <div class="wallet-edit-item">
+      <div><strong>${w.id}</strong><div style="font-size:11.5px;color:var(--text-secondary)">${w.currency}</div></div>
+      <button type="button" class="pill-chip" style="padding:6px 12px" onclick="renameWallet(${i})">Renombrar</button>
+    </div>
+  `).join("");
 
   $("ratesBox").innerHTML = state.wallets.map((w,i)=>`
     <label class="f-lbl">1 ${w.currency} (${w.id}) en ${state.baseCurrency}
