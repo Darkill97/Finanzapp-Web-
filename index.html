@@ -147,7 +147,6 @@ input,select{display:block;width:100%;max-width:100%;min-width:0;border:1px soli
 input[type="date"]{position:relative;overflow:hidden;-webkit-appearance:none;appearance:none;text-align:left;line-height:1.25}
 input:focus,select:focus{border-color:var(--accent-cyan)}
 
-/* Switch iOS / Android */
 .ios-switch{position:relative;width:50px;height:30px;border-radius:999px;border:1px solid var(--glass-border-subtle);background:var(--glass-pill);cursor:pointer;padding:0;transition:background .22s ease,border-color .22s ease;flex-shrink:0}
 .ios-switch::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.28);transition:transform .24s cubic-bezier(.22,1.25,.36,1)}
 .ios-switch.on{background:var(--accent-emerald);border-color:rgba(52,211,153,.55)}
@@ -158,6 +157,7 @@ input:focus,select:focus{border-color:var(--accent-cyan)}
 .badge-local{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--accent-emerald-soft);color:var(--accent-emerald);margin-top:4px}
 .cat-item,.wallet-edit-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--glass-border-subtle)}
 .cat-item:last-child,.wallet-edit-item:last-child{border-bottom:none}
+.wallet-cur-select{width:auto;min-width:86px;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700}
 .dot{width:11px;height:11px;border-radius:50%;display:inline-block;flex-shrink:0}
 
 .donut-container{position:relative;width:230px;height:230px;margin:4px auto 18px;display:grid;place-items:center}
@@ -405,7 +405,7 @@ input:focus,select:focus{border-color:var(--accent-cyan)}
   </div>
 
   <div class="glass card-pad">
-    <div class="section-head" style="margin-top:0"><h2>Carteras</h2></div>
+    <div class="section-head" style="margin-top:0"><h2>Carteras</h2><button type="button" class="section-link" onclick="addWalletPrompt()">+ Nueva</button></div>
     <div id="walletsBox"></div>
   </div>
 
@@ -511,6 +511,7 @@ input:focus,select:focus{border-color:var(--accent-cyan)}
 const $ = id => document.getElementById(id);
 const STATE_KEY = "finanzapp_v6_state";
 const THEME_KEY = "finanzapp_theme_mode";
+const CURRENCIES = ["GYD","USD","USDT","EUR","COP","MXN"];
 
 const DEFAULT_CATS = [
   {name:"Comida",color:"#f59e0b"},{name:"Transporte",color:"#3b82f6"},{name:"Servicios",color:"#8b5cf6"},
@@ -602,6 +603,12 @@ function loadState(){
     merged.hapticsEnabled = raw.hapticsEnabled !== false;
     merged.receipts = Array.isArray(raw.receipts) ? raw.receipts : [];
     merged.usdPerBaseRate = Number(raw.usdPerBaseRate) > 0 ? Number(raw.usdPerBaseRate) : 209;
+    merged.wallets = raw.wallets.map(w => ({
+      id: String(w.id || "Cartera").trim() || "Cartera",
+      currency: CURRENCIES.includes(w.currency) ? w.currency : "GYD",
+      rateToBase: Number(w.rateToBase) > 0 ? Number(w.rateToBase) : 1
+    }));
+    if (!merged.wallets.length) merged.wallets = defaultState().wallets;
     return merged;
   }catch{ return defaultState(); }
 }
@@ -947,6 +954,26 @@ function exportLocalBackup(){
 }
 
 /* ---------------- CARTERAS, MOVIMIENTOS, TOPES, CATEGORÍAS ---------------- */
+function defaultRateForCurrency(cur){
+  if (cur === state.baseCurrency) return 1;
+  if (cur === "USD" || cur === "USDT") return Number(state.usdPerBaseRate) > 0 ? Number(state.usdPerBaseRate) : 209;
+  return 1;
+}
+function addWalletPrompt(){
+  const name = prompt("Nombre de la cartera:");
+  if(!name) return;
+  const clean = name.trim().slice(0,24);
+  if(!clean) return;
+  if(state.wallets.some(w => w.id.toLowerCase() === clean.toLowerCase())){
+    return toast("Ya existe una cartera con ese nombre");
+  }
+  const curInput = (prompt(`Moneda (${CURRENCIES.join(", ")}):`, state.baseCurrency) || state.baseCurrency).trim().toUpperCase();
+  const currency = CURRENCIES.includes(curInput) ? curInput : state.baseCurrency;
+  state.wallets.push({ id: clean, currency, rateToBase: defaultRateForCurrency(currency) });
+  saveState();
+  renderAll();
+  toast("Cartera agregada");
+}
 function renameWallet(index){
   const w = state.wallets[index];
   if(!w) return;
@@ -964,6 +991,26 @@ function renameWallet(index){
   saveState();
   renderAll();
   toast("Cartera actualizada");
+}
+function changeWalletCurrency(index, cur){
+  const w = state.wallets[index];
+  if(!w || !CURRENCIES.includes(cur)) return;
+  w.currency = cur;
+  w.rateToBase = defaultRateForCurrency(cur);
+  saveState();
+  renderAll();
+  toast(`Moneda de ${w.id}: ${cur}`);
+}
+function deleteWallet(index){
+  if(state.wallets.length <= 1) return toast("Debe quedar al menos una cartera");
+  const w = state.wallets[index];
+  if(!w) return;
+  if(!confirm(`¿Eliminar la cartera "${w.id}"?`)) return;
+  if(walletFilter === w.id) walletFilter = "Todas";
+  state.wallets.splice(index, 1);
+  saveState();
+  renderAll();
+  toast("Cartera eliminada");
 }
 
 function openTxModal(){
@@ -1129,8 +1176,14 @@ function renderAll(){
 
   $("walletsBox").innerHTML = state.wallets.map((w,i)=>`
     <div class="wallet-edit-item">
-      <div><strong>${w.id}</strong><div style="font-size:11.5px;color:var(--text-secondary)">${w.currency}</div></div>
-      <button type="button" class="pill-chip" style="padding:6px 12px" onclick="renameWallet(${i})">Renombrar</button>
+      <div style="min-width:0"><strong>${w.id}</strong><div style="font-size:11.5px;color:var(--text-secondary)">${w.currency}</div></div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+        <select class="wallet-cur-select" aria-label="Moneda de ${w.id}" onchange="changeWalletCurrency(${i},this.value)">
+          ${CURRENCIES.map(cur => `<option value="${cur}" ${w.currency===cur?"selected":""}>${cur}</option>`).join("")}
+        </select>
+        <button type="button" class="pill-chip" style="padding:6px 11px" onclick="renameWallet(${i})">Renombrar</button>
+        <button type="button" class="del-btn" aria-label="Eliminar ${w.id}" onclick="deleteWallet(${i})">✕</button>
+      </div>
     </div>
   `).join("");
 
