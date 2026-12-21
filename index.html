@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>FinanzApp</title>
+<title>CuadraSaldo</title>
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="FinanzApp" />
+<meta name="apple-mobile-web-app-title" content="CuadraSaldo" />
 <meta name="theme-color" content="#070b14" id="themeColorMeta" />
 <style>
 :root{
@@ -220,7 +220,7 @@ input:focus,select:focus{border-color:var(--accent-cyan)}
 <header class="app-header">
   <div class="brand-stage">
     <div class="month-outline" id="monthOutline">DICIEMBRE <span class="yr-outline">2026</span></div>
-    <h1 class="header-title">FinanzApp</h1>
+    <h1 class="header-title">CuadraSaldo</h1>
   </div>
   <div class="header-actions">
     <button type="button" class="icon-circle-btn" onclick="openMonthModal()" aria-label="Seleccionar mes">
@@ -509,8 +509,8 @@ input:focus,select:focus{border-color:var(--accent-cyan)}
 
 <script>
 const $ = id => document.getElementById(id);
-const STATE_KEY = "finanzapp_v6_state";
-const THEME_KEY = "finanzapp_theme_mode";
+const STATE_KEY = "cuadrasaldo_v6_state";
+const THEME_KEY = "cuadrasaldo_theme_mode";
 const CURRENCIES = ["GYD","USD","USDT","EUR","COP","MXN"];
 
 const DEFAULT_CATS = [
@@ -594,7 +594,12 @@ function renderHapticsToggle(){
 
 function loadState(){
   try{
-    const raw = JSON.parse(localStorage.getItem(STATE_KEY) || localStorage.getItem("finanzapp_v5_state") || localStorage.getItem("finanzapp_v4_state"));
+    const raw = JSON.parse(
+      localStorage.getItem(STATE_KEY) ||
+      localStorage.getItem("finanzapp_v6_state") ||
+      localStorage.getItem("finanzapp_v5_state") ||
+      localStorage.getItem("finanzapp_v4_state")
+    );
     if(!raw || !Array.isArray(raw.wallets)) return defaultState();
     const merged = Object.assign(defaultState(), raw);
     merged.localAccount = {name:(raw.localAccount?.name || "Cuenta local")};
@@ -836,7 +841,7 @@ function checkPaydayNotifications(previewToast){
     saveState();
     const msg = `Próximo cobro en ${leadLabel(lead)} (${next.toLocaleDateString("es-ES")})`;
     if("Notification" in window && Notification.permission === "granted"){
-      try{ new Notification("FinanzApp · Cobro", {body:msg}); }catch{}
+      try{ new Notification("CuadraSaldo · Cobro", {body:msg}); }catch{}
     }
     toast(msg);
   }else if(previewToast){
@@ -942,7 +947,7 @@ function saveLocalAccount(){
 }
 function exportLocalBackup(){
   const payload = {
-    app:"FinanzApp",
+    app:"CuadraSaldo",
     accountType:"local",
     account:state.localAccount,
     exportedAt:new Date().toISOString(),
@@ -950,7 +955,7 @@ function exportLocalBackup(){
   };
   const blob = new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-  a.download = `finanzapp_${slugAccountName()}_${timestampSlug()}.json`; a.click();
+  a.download = `cuadrasaldo_${slugAccountName()}_${timestampSlug()}.json`; a.click();
 }
 
 /* ---------------- CARTERAS, MOVIMIENTOS, TOPES, CATEGORÍAS ---------------- */
@@ -1070,7 +1075,7 @@ function deleteCategory(i){
 function exportCSV(){
   const rows = [["id","fecha","tipo","cartera","categoria","monto","nota"]].concat(state.txs.map(t=>[t.id,t.date,t.type,t.wallet,t.category,t.amount,t.note]));
   const blob = new Blob(["\uFEFF"+rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n")],{type:"text/csv"});
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `finanzapp_${slugAccountName()}_${timestampSlug()}.csv`; a.click();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `cuadrasaldo_${slugAccountName()}_${timestampSlug()}.csv`; a.click();
 }
 function exportJSON(){ exportLocalBackup(); }
 function importJSON(ev){
