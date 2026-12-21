@@ -232,6 +232,11 @@ input:focus,select:focus{border-color:var(--accent-cyan)}
   </button>
   <select class="lead-select" id="notifyLeadSelect" onchange="changeNotifyLead(this.value)" aria-label="Antelación de notificación">
     <option value="1">1 día antes</option>
+    <option value="2">2 días antes</option>
+    <option value="3">3 días antes</option>
+    <option value="4">4 días antes</option>
+    <option value="5">5 días antes</option>
+    <option value="6">6 días antes</option>
     <option value="7">1 semana antes</option>
   </select>
 </div>
@@ -357,10 +362,10 @@ input:focus,select:focus{border-color:var(--accent-cyan)}
 <main id="view-ajustes" class="tab-view">
   <div class="glass card-pad">
     <div class="profile-box">
-      <div class="avatar" id="profileAvatar">?</div>
+      <div class="avatar" id="profileAvatar">L</div>
       <div style="min-width:0">
         <div style="font-size:16px;font-weight:800" id="profileName">Cuenta local</div>
-        <div style="font-size:12.5px;color:var(--text-secondary)" id="profileEmail">Respaldo local sin OAuth</div>
+        <div style="font-size:12.5px;color:var(--text-secondary)" id="profileEmail">Guardado únicamente en este dispositivo</div>
         <span class="badge-local" id="accountBadge">Local</span>
       </div>
     </div>
@@ -378,25 +383,7 @@ input:focus,select:focus{border-color:var(--accent-cyan)}
     </div>
     <div class="stack">
       <button type="button" class="btn-glass btn-primary" onclick="exportLocalBackup()">Exportar respaldo local (fecha y hora)</button>
-      <button type="button" class="btn-glass" onclick="loginGoogle()">Iniciar sesión con Google (OAuth)</button>
-      <div class="form-2">
-        <button type="button" class="btn-glass" onclick="providerUnavailable('Apple')">Apple</button>
-        <button type="button" class="btn-glass" onclick="providerUnavailable('Facebook')">Facebook</button>
-      </div>
-      <button type="button" class="btn-glass btn-danger" id="logoutBtn" style="display:none" onclick="logoutGoogle()">Cerrar sesión Google</button>
     </div>
-  </div>
-
-  <div class="glass card-pad stack">
-    <div class="section-head" style="margin-top:0"><h2>Google Drive</h2><span style="font-size:12px;color:var(--text-secondary)" id="driveStatus">Desconectado</span></div>
-    <label class="f-lbl">Client ID (Web)
-      <input type="text" id="clientIdInput" autocomplete="off" onchange="saveClientId(this.value)" />
-    </label>
-    <div class="form-2">
-      <button type="button" class="btn-glass btn-primary" onclick="syncDriveUpload()">Subir</button>
-      <button type="button" class="btn-glass" onclick="syncDriveDownload()">Descargar</button>
-    </div>
-    <div style="font-size:12px;color:var(--text-secondary)" id="lastSyncText">Última sincronización: nunca</div>
   </div>
 
   <div class="glass card-pad stack">
@@ -500,8 +487,6 @@ input:focus,select:focus{border-color:var(--accent-cyan)}
 <script>
 const $ = id => document.getElementById(id);
 const STATE_KEY = "finanzapp_v6_state";
-const AUTH_KEY = "finanzapp_google_auth";
-const CLIENT_KEY = "finanzapp_google_client_id";
 const THEME_KEY = "finanzapp_theme_mode";
 
 const DEFAULT_CATS = [
@@ -526,13 +511,11 @@ function defaultState(){
     paydayAlert:{enabled:false,leadDays:1,lastNotifiedKey:""},
     hapticsEnabled:true,
     txs:[],
-    receipts:[],
-    lastSync:null
+    receipts:[]
   };
 }
 
 let state = loadState();
-let googleSession = loadAuth();
 let activeMonthKey = todayISO().slice(0,7);
 let currentTab = "resumen";
 let walletFilter = "Todas";
@@ -597,8 +580,6 @@ function loadState(){
   }catch{ return defaultState(); }
 }
 function saveState(){ localStorage.setItem(STATE_KEY, JSON.stringify(state)); }
-function loadAuth(){ try{ return JSON.parse(sessionStorage.getItem(AUTH_KEY)); }catch{ return null; } }
-function saveAuth(s){ if(s) sessionStorage.setItem(AUTH_KEY, JSON.stringify(s)); else sessionStorage.removeItem(AUTH_KEY); }
 
 function toast(msg){
   const t = $("toast"); t.textContent = msg; t.classList.add("show");
@@ -612,7 +593,7 @@ function timestampSlug(){
   return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}`;
 }
 function slugAccountName(){
-  const base = (googleSession?.accessToken ? googleSession.name : state.localAccount?.name) || "Cuenta_local";
+  const base = state.localAccount?.name || "Cuenta_local";
   return base.trim().replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"") || "Cuenta_local";
 }
 
@@ -755,6 +736,10 @@ function getActiveNextPayDate(){
   const freq = Number($("recFreq").value) || state.receipts[0]?.freq || 14;
   return computeNextPayDate(endISO, freq);
 }
+function leadLabel(days){
+  if(days === 7) return "1 semana";
+  return `${days} ${days === 1 ? "día" : "días"}`;
+}
 function updateHeaderPayday(){
   const el = $("headerPayday");
   if(currentTab !== "recibos"){ el.classList.remove("show"); return; }
@@ -763,7 +748,8 @@ function updateHeaderPayday(){
     ? next.toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short",year:"numeric"})
     : "Define el periodo";
   $("notifyBellBtn").classList.toggle("active", Boolean(state.paydayAlert.enabled));
-  $("notifyLeadSelect").value = String(state.paydayAlert.leadDays || 1);
+  const lead = Math.max(1, Math.min(7, Number(state.paydayAlert.leadDays) || 1));
+  $("notifyLeadSelect").value = String(lead);
   el.classList.add("show");
 }
 function updateNextPayPreview(){ updateHeaderPayday(); checkPaydayNotifications(false); }
@@ -792,16 +778,18 @@ async function togglePaydayAlert(){
   }
 }
 function changeNotifyLead(days){
-  state.paydayAlert.leadDays = Number(days) === 7 ? 7 : 1;
+  const n = Math.max(1, Math.min(7, parseInt(days, 10) || 1));
+  state.paydayAlert.leadDays = n;
   state.paydayAlert.lastNotifiedKey = "";
   saveState();
   checkPaydayNotifications(false);
+  toast(`Aviso configurado: ${leadLabel(n)} antes`);
 }
 function checkPaydayNotifications(previewToast){
   if(!state.paydayAlert.enabled) return;
   const next = getActiveNextPayDate();
   if(!next) return;
-  const lead = Number(state.paydayAlert.leadDays) || 1;
+  const lead = Math.max(1, Math.min(7, Number(state.paydayAlert.leadDays) || 1));
   const alertDate = new Date(next);
   alertDate.setDate(alertDate.getDate() - lead);
   const alertISO = alertDate.toISOString().slice(0,10);
@@ -810,13 +798,13 @@ function checkPaydayNotifications(previewToast){
   if(today >= alertISO && state.paydayAlert.lastNotifiedKey !== key){
     state.paydayAlert.lastNotifiedKey = key;
     saveState();
-    const msg = `Próximo cobro en ${lead === 7 ? "1 semana" : "1 día"} (${next.toLocaleDateString("es-ES")})`;
+    const msg = `Próximo cobro en ${leadLabel(lead)} (${next.toLocaleDateString("es-ES")})`;
     if("Notification" in window && Notification.permission === "granted"){
       try{ new Notification("FinanzApp · Cobro", {body:msg}); }catch{}
     }
     toast(msg);
   }else if(previewToast){
-    toast(`Aviso programado: ${lead === 7 ? "1 semana" : "1 día"} antes`);
+    toast(`Aviso programado: ${leadLabel(lead)} antes`);
   }
 }
 
@@ -913,78 +901,23 @@ document.addEventListener("click", () => {
   }
 });
 
-/* ---------------- CUENTA LOCAL + DRIVE ---------------- */
+/* ---------------- CUENTA LOCAL ---------------- */
 function saveLocalAccount(){
   state.localAccount.name = ($("localAccountName").value || "Cuenta local").trim().slice(0,40);
   state.localAccount.tag = ($("localAccountTag").value || "").trim().slice(0,40);
-  saveState(); renderAuthUI(); toast("Guardado");
+  saveState(); renderAccountUI(); toast("Guardado");
 }
 function exportLocalBackup(){
   const payload = {
     app:"FinanzApp",
-    accountType:googleSession?.accessToken?"google":"local",
-    account:googleSession?.accessToken?{name:googleSession.name,email:googleSession.email}:state.localAccount,
+    accountType:"local",
+    account:state.localAccount,
     exportedAt:new Date().toISOString(),
     ...state
   };
   const blob = new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = `finanzapp_${slugAccountName()}_${timestampSlug()}.json`; a.click();
-}
-function saveClientId(val){ localStorage.setItem(CLIENT_KEY, val.trim()); }
-function getClientId(){ return (localStorage.getItem(CLIENT_KEY) || "").trim(); }
-function loginGoogle(){
-  const clientId = getClientId();
-  if(!clientId){ toast("Configura el Client ID primero"); return; }
-  const redirectUri = location.origin + location.pathname;
-  const scope = encodeURIComponent("openid profile email https://www.googleapis.com/auth/drive.appdata");
-  location.href = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${scope}&prompt=consent`;
-}
-async function consumeOAuthCallback(){
-  if(!location.hash.includes("access_token")) return;
-  const token = new URLSearchParams(location.hash.slice(1)).get("access_token");
-  history.replaceState(null, "", location.pathname + location.search);
-  if(!token) return;
-  try{
-    const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+token}});
-    if(!res.ok) throw new Error();
-    const info = await res.json();
-    googleSession = {accessToken:token,name:info.name||"Google",email:info.email||"",picture:info.picture||""};
-  }catch{ googleSession = {accessToken:token,name:"Google",email:"",picture:""}; }
-  saveAuth(googleSession);
-}
-function logoutGoogle(){ googleSession = null; saveAuth(null); renderAuthUI(); }
-function providerUnavailable(name){ toast(`${name} no disponible en cliente`); }
-async function findDriveBackupId(token){
-  const q = encodeURIComponent("name='finanzapp_backup.json' and trashed=false");
-  const res = await fetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name)`,{headers:{Authorization:"Bearer "+token}});
-  if(!res.ok) throw new Error();
-  const data = await res.json(); return data.files?.[0]?.id || null;
-}
-async function syncDriveUpload(){
-  if(!googleSession?.accessToken){ toast("Sin sesión de Google"); return; }
-  try{
-    const fileId = await findDriveBackupId(googleSession.accessToken);
-    const meta = fileId ? {} : {name:"finanzapp_backup.json",parents:["appDataFolder"]};
-    const body = new FormData();
-    body.append("metadata",new Blob([JSON.stringify(meta)],{type:"application/json"}));
-    body.append("file",new Blob([JSON.stringify(state)],{type:"application/json"}));
-    const url = fileId ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart` : "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
-    const res = await fetch(url,{method:fileId?"PATCH":"POST",headers:{Authorization:"Bearer "+googleSession.accessToken},body});
-    if(!res.ok) throw new Error();
-    state.lastSync = new Date().toISOString(); saveState(); renderAuthUI(); toast("Subido");
-  }catch{ toast("Error al subir"); }
-}
-async function syncDriveDownload(){
-  if(!googleSession?.accessToken){ toast("Sin sesión de Google"); return; }
-  try{
-    const fileId = await findDriveBackupId(googleSession.accessToken);
-    if(!fileId){ toast("Sin respaldo"); return; }
-    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,{headers:{Authorization:"Bearer "+googleSession.accessToken}});
-    if(!res.ok) throw new Error();
-    const remote = await res.json(); if(!Array.isArray(remote?.txs)) throw new Error();
-    state = Object.assign(defaultState(),remote); saveState(); renderAll(); toast("Restaurado");
-  }catch{ toast("Error al descargar"); }
 }
 
 /* ---------------- MOVIMIENTOS, TOPES, AJUSTES ---------------- */
@@ -1052,20 +985,15 @@ function importJSON(ev){
   fr.readAsText(f);
 }
 
-function renderAuthUI(){
-  $("clientIdInput").value = getClientId();
+function renderAccountUI(){
   $("localAccountName").value = state.localAccount.name || "Cuenta local";
   $("localAccountTag").value = state.localAccount.tag || "";
   renderHapticsToggle();
-  const logged = Boolean(googleSession?.accessToken);
-  $("profileName").textContent = logged ? googleSession.name : (state.localAccount.name || "Cuenta local");
-  $("profileEmail").textContent = logged ? (googleSession.email || "Google") : (state.localAccount.tag || "Local");
-  $("accountBadge").textContent = logged ? "Google Drive" : "Local";
-  const initial = (logged ? googleSession.name : state.localAccount.name || "L")[0].toUpperCase();
-  $("profileAvatar").innerHTML = logged && googleSession.picture ? `<img src="${googleSession.picture}" alt="" />` : initial;
-  $("logoutBtn").style.display = logged ? "block" : "none";
-  $("driveStatus").textContent = logged ? "Conectado" : "Desconectado";
-  $("lastSyncText").textContent = "Última sincronización: " + (state.lastSync ? new Date(state.lastSync).toLocaleString("es-ES") : "nunca");
+  const displayName = state.localAccount.name || "Cuenta local";
+  $("profileName").textContent = displayName;
+  $("profileEmail").textContent = state.localAccount.tag || "Guardado únicamente en este dispositivo";
+  $("accountBadge").textContent = "Local";
+  $("profileAvatar").textContent = displayName[0].toUpperCase();
 }
 
 function renderAll(){
@@ -1165,14 +1093,13 @@ function renderAll(){
   `).join("");
 
   renderReceipts();
-  renderAuthUI();
+  renderAccountUI();
   updateHeaderPayday();
   requestAnimationFrame(syncDockIndicator);
 }
 
 window.addEventListener("resize", () => requestAnimationFrame(syncDockIndicator));
-(async function init(){
-  await consumeOAuthCallback();
+(function init(){
   applyThemeMode(localStorage.getItem(THEME_KEY) || "system");
   initDockDrag();
   applyReceiptToggles();
