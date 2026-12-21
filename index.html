@@ -404,6 +404,18 @@ input:focus,select:focus{border-color:var(--accent-cyan)}
     </div>
   </div>
 
+  <div class="glass card-pad stack">
+    <div class="section-head" style="margin-top:0">
+      <h2>Apariencia</h2>
+      <span style="font-size:12px;color:var(--text-secondary)" id="themeModeLabel">Sistema</span>
+    </div>
+    <div class="pill-row" id="themeSegmented" style="margin-bottom:0">
+      <button type="button" class="pill-chip" data-theme-mode="system" onclick="setThemeMode('system')">Sistema</button>
+      <button type="button" class="pill-chip" data-theme-mode="dark" onclick="setThemeMode('dark')">Oscuro</button>
+      <button type="button" class="pill-chip" data-theme-mode="light" onclick="setThemeMode('light')">Claro</button>
+    </div>
+  </div>
+
   <div class="glass card-pad">
     <div class="section-head" style="margin-top:0"><h2>Carteras</h2><button type="button" class="section-link" onclick="addWalletPrompt()">+ Nueva</button></div>
     <div id="walletsBox"></div>
@@ -511,6 +523,7 @@ input:focus,select:focus{border-color:var(--accent-cyan)}
 const $ = id => document.getElementById(id);
 const STATE_KEY = "cuadrasaldo_v6_state";
 const THEME_KEY = "cuadrasaldo_theme_mode";
+const THEME_LABELS = { system:"Sistema", dark:"Oscuro", light:"Claro" };
 const CURRENCIES = ["GYD","USD","USDT","EUR","COP","MXN"];
 
 const DEFAULT_CATS = [
@@ -635,16 +648,37 @@ function slugAccountName(){
   return base.trim().replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"") || "Cuenta_local";
 }
 
+function getThemeMode(){
+  const saved = localStorage.getItem(THEME_KEY);
+  return ["system","dark","light"].includes(saved) ? saved : "system";
+}
 function applyThemeMode(mode){
-  const isLight = mode === "light" || (mode === "system" && window.matchMedia("(prefers-color-scheme: light)").matches);
+  const effective = ["system","dark","light"].includes(mode) ? mode : "system";
+  const isLight = effective === "light" || (effective === "system" && window.matchMedia("(prefers-color-scheme: light)").matches);
   document.documentElement.setAttribute("data-theme", isLight ? "light" : "dark");
   $("themeColorMeta").setAttribute("content", isLight ? "#eef1f8" : "#070b14");
 }
-function cycleTheme(){
-  const cur = localStorage.getItem(THEME_KEY) || "system";
-  const next = cur === "dark" ? "light" : "dark";
+function renderThemeUI(){
+  const mode = getThemeMode();
+  const lbl = $("themeModeLabel");
+  if(lbl) lbl.textContent = THEME_LABELS[mode];
+  document.querySelectorAll("#themeSegmented .pill-chip").forEach(btn=>{
+    btn.classList.toggle("active", btn.dataset.themeMode === mode);
+  });
+}
+function setThemeMode(mode){
+  const next = ["system","dark","light"].includes(mode) ? mode : "system";
   localStorage.setItem(THEME_KEY, next);
   applyThemeMode(next);
+  renderThemeUI();
+  Haptics.trigger("selection");
+  toast(`Apariencia: ${THEME_LABELS[next]}`);
+}
+function cycleTheme(){
+  const order = ["system","dark","light"];
+  const cur = getThemeMode();
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  setThemeMode(next);
 }
 
 function openMonthModal(){ $("monthPickerInput").value = activeMonthKey; $("monthModal").classList.add("open"); }
@@ -1240,13 +1274,19 @@ function renderAll(){
 
   renderReceipts();
   renderAccountUI();
+  renderThemeUI();
   updateHeaderPayday();
   requestAnimationFrame(syncDockIndicator);
 }
 
 window.addEventListener("resize", () => requestAnimationFrame(syncDockIndicator));
 (function init(){
-  applyThemeMode(localStorage.getItem(THEME_KEY) || "system");
+  const mediaScheme = window.matchMedia("(prefers-color-scheme: light)");
+  applyThemeMode(getThemeMode());
+  renderThemeUI();
+  mediaScheme.addEventListener?.("change", () => {
+    if(getThemeMode() === "system") applyThemeMode("system");
+  });
   initDockDrag();
   applyReceiptToggles();
   renderAll();
